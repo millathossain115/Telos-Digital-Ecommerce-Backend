@@ -50,6 +50,23 @@ const categoryListSelect = {
   },
 };
 
+const publicCategoryListSelect = {
+  ...categoryListSelect,
+  _count: {
+    select: {
+      products: { where: { isDeleted: false, isActive: true } },
+    },
+  },
+};
+
+const mapCategoryWithItemCount = <T extends { _count: { products: number } }>({
+  _count,
+  ...category
+}: T) => ({
+  ...category,
+  itemCount: _count.products,
+});
+
 const slugify = (value: string) =>
   value
     .trim()
@@ -285,24 +302,30 @@ const getParentCategories = async () => {
 };
 
 const getCategoryTree = async () => {
-  return withDisplayImageUrls(await prisma.category.findMany({
+  const categories = await prisma.category.findMany({
     where: {
       isDeleted: false,
       isActive: true,
     },
     orderBy: [{ name: "asc" }],
-  }));
+    select: publicCategoryListSelect,
+  });
+
+  return (await withDisplayImageUrls(categories)).map(mapCategoryWithItemCount);
 };
 
 const getFeaturedHomepageCategories = async () => {
-  return withDisplayImageUrls(await prisma.category.findMany({
+  const categories = await prisma.category.findMany({
     where: {
       isDeleted: false,
       isActive: true,
       isFeaturedHomepage: true,
     },
     orderBy: [{ name: "asc" }],
-  }));
+    select: publicCategoryListSelect,
+  });
+
+  return (await withDisplayImageUrls(categories)).map(mapCategoryWithItemCount);
 };
 
 const getCategoryBySlug = async (slug: string) => {
@@ -312,13 +335,14 @@ const getCategoryBySlug = async (slug: string) => {
       isDeleted: false,
       isActive: true,
     },
+    select: publicCategoryListSelect,
   });
 
   if (!category) {
     throw new AppError(httpStatus.NOT_FOUND, "Category not found");
   }
 
-  return withDisplayImageUrl(category);
+  return mapCategoryWithItemCount(await withDisplayImageUrl(category));
 };
 
 const getCategoryById = async (id: string) => {
