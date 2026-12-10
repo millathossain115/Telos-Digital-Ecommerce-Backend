@@ -158,7 +158,6 @@ async function main() {
 
   console.log(`\n📦 Seeding ${categoriesData.length} categories...`);
   const categoryMap = new Map<string, string>(); // mock-id → db-id
-  const subcategoryMap = new Map<string, string>(); // mock-id → db-id
 
   for (const cat of categoriesData) {
     const dbCategory = await prisma.category.upsert({
@@ -188,35 +187,6 @@ async function main() {
 
     categoryMap.set(cat.id, dbCategory.id);
     console.log(`  ✅ Category: ${cat.name} (${cat.slug})`);
-
-    // Seed subcategories
-    if (cat.subcategories && cat.subcategories.length > 0) {
-      for (const sub of cat.subcategories) {
-        const dbSubcategory = await prisma.subCategory.upsert({
-          where: {
-            categoryId_slug: {
-              categoryId: dbCategory.id,
-              slug: sub.slug,
-            },
-          },
-          update: {
-            name: sub.name,
-            isActive: true,
-            isDeleted: false,
-          },
-          create: {
-            categoryId: dbCategory.id,
-            name: sub.name,
-            slug: sub.slug,
-            isActive: true,
-            isDeleted: false,
-          },
-        });
-
-        subcategoryMap.set(sub.id, dbSubcategory.id);
-      }
-      console.log(`    └─ ${cat.subcategories.length} subcategories`);
-    }
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -260,35 +230,6 @@ async function main() {
 
   console.log(`\n📱 Seeding ${productsData.length} products...`);
 
-  // Helper: find subcategory by matching product tags or specifications
-  const findSubcategoryId = (product: any, categoryId: string): string | null => {
-    if (product.tags && product.tags.length > 0) {
-      for (const tag of product.tags) {
-        for (const [subId, subDbId] of subcategoryMap.entries()) {
-          const subSlug = subId.replace("sub-", "");
-          if (tag === subSlug) {
-            return subDbId;
-          }
-        }
-      }
-    }
-
-    if (product.specifications?.Subcategory) {
-      const subName = product.specifications.Subcategory.toLowerCase();
-      for (const cat of categoriesData) {
-        if (cat.id === product.categoryId && cat.subcategories) {
-          for (const sub of cat.subcategories) {
-            if (sub.name.toLowerCase() === subName) {
-              return subcategoryMap.get(sub.id) || null;
-            }
-          }
-        }
-      }
-    }
-
-    return null;
-  };
-
   let skuCounter = 1000;
   let totalReviewsSeeded = 0;
 
@@ -301,7 +242,6 @@ async function main() {
     }
 
     const brandId = brandMap.get(product.brand) || null;
-    const subCategoryId = findSubcategoryId(product, product.categoryId);
 
     // Financial integrity: purchase price (costPrice) with ~25% gross margin
     const sellingPrice = product.price;
@@ -334,7 +274,6 @@ async function main() {
         voucherDiscountType: hasVoucher ? "PERCENTAGE" : null,
         voucherDiscountValue: hasVoucher ? product.discountPercentage : null,
         categoryId,
-        subCategoryId,
         brandId,
         thumbnail: product.thumbnail || product.images?.[0] || null,
         shortDescription: product.shortDescription,
@@ -363,7 +302,6 @@ async function main() {
         voucherDiscountValue: hasVoucher ? product.discountPercentage : null,
         showVoucherBadge: false,
         categoryId,
-        subCategoryId,
         brandId,
         thumbnail: product.thumbnail || product.images?.[0] || null,
         shortDescription: product.shortDescription,
@@ -742,7 +680,6 @@ async function main() {
 
   console.log("\n🎉 TelosCart database seeding completed successfully!");
   console.log(`   Categories: ${categoryMap.size}`);
-  console.log(`   Subcategories: ${subcategoryMap.size}`);
   console.log(`   Brands: ${brandMap.size}`);
   console.log(`   Products: ${productsData.length}`);
   console.log(`   Total Verified Reviews Seeded: ${totalReviewsSeeded}`);

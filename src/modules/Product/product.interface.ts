@@ -37,7 +37,6 @@ export type TCreateProductPayload = {
 
   // Taxonomy
   categoryId: string;
-  subCategoryId?: string;
   brandId?: string;
 
   // Details
@@ -73,7 +72,6 @@ export type TUpdateProductPayload = Partial<TCreateProductPayload> & {
 export type TProductFilterRequest = {
   searchTerm?: string;
   categoryId?: string;
-  subCategoryId?: string;
   brandId?: string;
   minPrice?: string | number;
   maxPrice?: string | number;

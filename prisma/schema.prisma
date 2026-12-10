@@ -185,7 +185,6 @@ model Category {
   icon               String?
   image              String?
   imageKey           String?
-  subCategories      SubCategory[]
   products           Product[]
   isActive           Boolean    @default(true)
   isFeaturedHomepage Boolean    @default(false)
@@ -232,30 +231,6 @@ model Brand {
   @@map("brands")
 }
 
-// SubCategory model - child taxonomy under a main category
-model SubCategory {
-  id          String   @id @default(uuid())
-  categoryId  String
-  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  name        String
-  slug        String
-  description String?
-  products    Product[]
-  isActive    Boolean  @default(true)
-
-  // Soft Delete Policy
-  isDeleted   Boolean  @default(false)
-  deletedAt   DateTime?
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@unique([categoryId, slug])
-  @@index([categoryId])
-  @@index([isActive, isDeleted])
-  @@map("sub_categories")
-}
-
 // Product model - catalog items, inventory, badges, vouchers, and variant relations
 model Product {
   id                    String          @id @default(uuid())
@@ -285,8 +260,6 @@ model Product {
   // Taxonomy & Relations
   categoryId            String
   category              Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  subCategoryId         String?
-  subCategory           SubCategory?    @relation(fields: [subCategoryId], references: [id], onDelete: SetNull)
   brandId               String?
   brand                 Brand?          @relation(fields: [brandId], references: [id], onDelete: SetNull)
 
@@ -334,13 +307,11 @@ model Product {
   updatedAt             DateTime        @updatedAt
 
   @@index([categoryId])
-  @@index([subCategoryId])
   @@index([brandId])
   @@index([isActive, isDeleted])
   @@index([isDeleted, createdAt])
   @@index([isDeleted, isActive, createdAt])
   @@index([categoryId, isDeleted, createdAt])
-  @@index([subCategoryId, isDeleted, createdAt])
   @@index([brandId, isDeleted, createdAt])
   @@index([isFeatured])
   @@index([isFlashDeal])

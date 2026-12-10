@@ -24,23 +24,6 @@ router.post(
 
 router.get("/", CategoryController.getAllCategories);
 router.get("/slug/:slug", CategoryController.getCategoryBySlug);
-router.post(
-  "/:categoryId/sub-categories",
-  auth("SUPER_ADMIN"),
-  validateRequest(CategoryValidation.createSubCategoryValidationSchema),
-  CategoryController.createSubCategory,
-);
-router.patch(
-  "/sub-categories/:id",
-  auth("SUPER_ADMIN"),
-  validateRequest(CategoryValidation.updateSubCategoryValidationSchema),
-  CategoryController.updateSubCategory,
-);
-router.delete(
-  "/sub-categories/:id",
-  auth("SUPER_ADMIN"),
-  CategoryController.deleteSubCategory,
-);
 router.get("/:id", auth("SUPER_ADMIN"), CategoryController.getCategoryById);
 
 router.patch(

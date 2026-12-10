@@ -113,7 +113,6 @@ const createProductValidationSchema = z.object({
 
     // Taxonomy
     categoryId: z.string({ required_error: "Category ID is required" }).uuid(),
-    subCategoryId: optionalString,
     brandId: optionalString,
 
     // Details
@@ -165,7 +164,6 @@ const updateProductValidationSchema = z.object({
 
     // Taxonomy
     categoryId: optionalString,
-    subCategoryId: optionalString,
     brandId: optionalString,
 
     // Details

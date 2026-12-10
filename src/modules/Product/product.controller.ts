@@ -29,7 +29,6 @@ const getAllProducts = catchAsync(async (req: Request, res: Response) => {
   const {
     searchTerm,
     categoryId,
-    subCategoryId,
     brandId,
     minPrice,
     maxPrice,
@@ -47,7 +46,6 @@ const getAllProducts = catchAsync(async (req: Request, res: Response) => {
     {
       searchTerm: searchTerm as string,
       categoryId: categoryId as string,
-      subCategoryId: subCategoryId as string,
       brandId: brandId as string,
       minPrice: minPrice as string,
       maxPrice: maxPrice as string,
@@ -73,7 +71,6 @@ const getAllProductsAdmin = catchAsync(async (req: Request, res: Response) => {
   const {
     searchTerm,
     categoryId,
-    subCategoryId,
     brandId,
     isActive,
     isFeatured,
@@ -92,7 +89,6 @@ const getAllProductsAdmin = catchAsync(async (req: Request, res: Response) => {
     {
       searchTerm: searchTerm as string,
       categoryId: categoryId as string,
-      subCategoryId: subCategoryId as string,
       brandId: brandId as string,
       isActive: parseBooleanQuery(isActive),
       isFeatured: parseBooleanQuery(isFeatured),

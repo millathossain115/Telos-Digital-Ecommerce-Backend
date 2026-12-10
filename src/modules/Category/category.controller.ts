@@ -143,42 +143,6 @@ const deleteCategory = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
-const createSubCategory = catchAsync(async (req: Request, res: Response) => {
-  const { categoryId } = req.params;
-  const result = await CategoryService.createSubCategory(categoryId, req.body);
-
-  sendResponse(res, {
-    statusCode: httpStatus.CREATED,
-    success: true,
-    message: "Subcategory created successfully",
-    data: result,
-  });
-});
-
-const updateSubCategory = catchAsync(async (req: Request, res: Response) => {
-  const { id } = req.params;
-  const result = await CategoryService.updateSubCategory(id, req.body);
-
-  sendResponse(res, {
-    statusCode: httpStatus.OK,
-    success: true,
-    message: "Subcategory updated successfully",
-    data: result,
-  });
-});
-
-const deleteSubCategory = catchAsync(async (req: Request, res: Response) => {
-  const { id } = req.params;
-  const result = await CategoryService.deleteSubCategory(id);
-
-  sendResponse(res, {
-    statusCode: httpStatus.OK,
-    success: true,
-    message: "Subcategory deleted successfully",
-    data: result,
-  });
-});
-
 export const CategoryController = {
   createCategory,
   getAllCategories,
@@ -189,7 +153,4 @@ export const CategoryController = {
   getCategoryById,
   updateCategory,
   deleteCategory,
-  createSubCategory,
-  updateSubCategory,
-  deleteSubCategory,
 };

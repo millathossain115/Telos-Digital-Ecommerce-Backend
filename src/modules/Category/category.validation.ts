@@ -18,7 +18,6 @@ const createCategoryValidationSchema = z.object({
     name: z.string({ required_error: "Category name is required" }).trim().min(2),
     description: z.string().trim().max(500).optional(),
     icon: optionalString,
-    subCategories: z.union([z.string(), z.array(z.any())]).optional(),
     isActive: optionalBoolean,
     isFeaturedHomepage: optionalBoolean,
     imageUrl: optionalString,
@@ -30,7 +29,6 @@ const updateCategoryValidationSchema = z.object({
     name: z.string().trim().min(2).optional(),
     description: z.string().trim().max(500).optional(),
     icon: optionalString,
-    subCategories: z.union([z.string(), z.array(z.any())]).optional(),
     isActive: optionalBoolean,
     isFeaturedHomepage: optionalBoolean,
     imageUrl: optionalString,
@@ -38,25 +36,7 @@ const updateCategoryValidationSchema = z.object({
   }),
 });
 
-const createSubCategoryValidationSchema = z.object({
-  body: z.object({
-    name: z.string({ required_error: "Subcategory name is required" }).trim().min(2),
-    description: z.string().trim().max(500).optional(),
-    isActive: optionalBoolean,
-  }),
-});
-
-const updateSubCategoryValidationSchema = z.object({
-  body: z.object({
-    name: z.string().trim().min(2).optional(),
-    description: z.string().trim().max(500).optional(),
-    isActive: optionalBoolean,
-  }),
-});
-
 export const CategoryValidation = {
   createCategoryValidationSchema,
   updateCategoryValidationSchema,
-  createSubCategoryValidationSchema,
-  updateSubCategoryValidationSchema,
 };

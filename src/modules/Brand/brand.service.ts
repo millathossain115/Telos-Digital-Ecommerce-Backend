@@ -169,9 +169,10 @@ const getBrandByIdOrThrow = async (id: string) => {
     throw new AppError(httpStatus.NOT_FOUND, "Brand not found");
   }
 
+  const { _count, ...brandData } = brand;
   return {
-    ...brand,
-    itemCount: brand._count?.products ?? 0,
+    ...brandData,
+    itemCount: _count?.products ?? 0,
   };
 };
 
@@ -276,9 +277,9 @@ const getAllBrands = async (
     prisma.brand.count({ where: whereConditions }),
   ]);
 
-  const transformedBrands = brands.map((b) => ({
+  const transformedBrands = brands.map(({ _count, ...b }) => ({
     ...b,
-    itemCount: b._count?.products ?? 0,
+    itemCount: _count?.products ?? 0,
   }));
 
   return {

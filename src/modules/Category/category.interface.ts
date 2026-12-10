@@ -4,17 +4,10 @@ export type TCategoryFilterRequest = {
   isFeaturedHomepage?: boolean;
 };
 
-export type TSubCategoryPayload = {
-  name: string;
-  description?: string;
-  isActive?: boolean;
-};
-
 export type TCreateCategoryPayload = {
   name: string;
   description?: string;
   icon?: string;
-  subCategories?: TSubCategoryPayload[] | string;
   isActive?: boolean;
   isFeaturedHomepage?: boolean;
   imageUrl?: string;

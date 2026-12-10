@@ -27,19 +27,9 @@ import {
 import {
   TCategoryFilterRequest,
   TCreateCategoryPayload,
-  TSubCategoryPayload,
   TUpdateCategoryPayload,
 } from "./category.interface";
 import { ActivityLogService } from "../ActivityLog/activityLog.service";
-
-const categoryInclude = {
-  subCategories: {
-    where: {
-      isDeleted: false,
-    },
-    orderBy: [{ name: "asc" as const }],
-  },
-};
 
 const categoryListSelect = {
   id: true,
@@ -56,7 +46,6 @@ const categoryListSelect = {
   _count: {
     select: {
       products: { where: { isDeleted: false } },
-      subCategories: { where: { isDeleted: false } },
     },
   },
 };
@@ -77,31 +66,6 @@ const createUniqueCategorySlug = async (name: string, excludeId?: string) => {
   while (true) {
     const existing = await prisma.category.findUnique({
       where: { slug },
-      select: { id: true },
-    });
-
-    if (!existing || existing.id === excludeId) return slug;
-
-    slug = `${baseSlug}-${suffix}`;
-    suffix += 1;
-  }
-};
-
-const createUniqueSubCategorySlug = async (
-  categoryId: string,
-  name: string,
-  excludeId?: string,
-) => {
-  const baseSlug = slugify(name) || "sub-category";
-  let slug = baseSlug;
-  let suffix = 2;
-
-  while (true) {
-    const existing = await prisma.subCategory.findFirst({
-      where: {
-        categoryId,
-        slug,
-      },
       select: { id: true },
     });
 
@@ -185,38 +149,9 @@ const uploadCategoryImage = async (
   };
 };
 
-const parseSubCategories = (
-  value: TCreateCategoryPayload["subCategories"],
-): TSubCategoryPayload[] => {
-  if (!value) return [];
-
-  let parsed: unknown;
-  try {
-    parsed = typeof value === "string" ? JSON.parse(value) : value;
-  } catch {
-    throw new AppError(
-      httpStatus.BAD_REQUEST,
-      "Invalid subCategories JSON payload",
-    );
-  }
-
-  if (!Array.isArray(parsed)) return [];
-
-  return parsed
-    .map((item) => ({
-      name: String(item?.name || "").trim(),
-      description: item?.description
-        ? String(item.description).trim()
-        : undefined,
-      isActive: item?.isActive ?? true,
-    }))
-    .filter((item) => item.name.length >= 2);
-};
-
 const getCategoryByIdOrThrow = async (id: string) => {
   const category = await prisma.category.findFirst({
     where: { id, isDeleted: false },
-    include: categoryInclude,
   });
 
   if (!category) {
@@ -224,27 +159,6 @@ const getCategoryByIdOrThrow = async (id: string) => {
   }
 
   return category;
-};
-
-const getSubCategoryByIdOrThrow = async (id: string) => {
-  const subCategory = await prisma.subCategory.findFirst({
-    where: { id, isDeleted: false },
-    include: {
-      category: {
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-        },
-      },
-    },
-  });
-
-  if (!subCategory) {
-    throw new AppError(httpStatus.NOT_FOUND, "Subcategory not found");
-  }
-
-  return subCategory;
 };
 
 const createCategory = async (
@@ -273,8 +187,6 @@ const createCategory = async (
       imageKey: "external",
     };
   }
-  const subCategories = parseSubCategories(payload.subCategories);
-
   const category = await prisma.category.create({
     data: {
       name: payload.name.trim(),
@@ -288,23 +200,6 @@ const createCategory = async (
     },
   });
 
-  await Promise.all(
-    subCategories.map(async (subCategory) =>
-      prisma.subCategory.create({
-        data: {
-          categoryId: category.id,
-          name: subCategory.name,
-          slug: await createUniqueSubCategorySlug(
-            category.id,
-            subCategory.name,
-          ),
-          description: subCategory.description || null,
-          isActive: subCategory.isActive ?? true,
-        },
-      }),
-    ),
-  );
-
   const result = await withDisplayImageUrl(await getCategoryByIdOrThrow(category.id));
 
   ActivityLogService.logActivity({
@@ -316,7 +211,7 @@ const createCategory = async (
     entityId: result.id,
     category: "CATALOG",
     severity: "SUCCESS",
-    details: `Created new category "${result.name}" with slug "${result.slug}" and ${subCategories.length} subcategory(s).`,
+    details: `Created new category "${result.name}" with slug "${result.slug}".`,
   });
 
   return result;
@@ -371,7 +266,6 @@ const getAllCategories = async (
     data: (await withDisplayImageUrls(categories)).map(({ _count, ...category }) => ({
       ...category,
       itemCount: _count.products,
-      subCategoryCount: _count.subCategories,
     })),
   };
 };
@@ -397,15 +291,6 @@ const getCategoryTree = async () => {
       isActive: true,
     },
     orderBy: [{ name: "asc" }],
-    include: {
-      subCategories: {
-        where: {
-          isDeleted: false,
-          isActive: true,
-        },
-        orderBy: [{ name: "asc" }],
-      },
-    },
   }));
 };
 
@@ -417,7 +302,6 @@ const getFeaturedHomepageCategories = async () => {
       isFeaturedHomepage: true,
     },
     orderBy: [{ name: "asc" }],
-    include: categoryInclude,
   }));
 };
 
@@ -428,7 +312,6 @@ const getCategoryBySlug = async (slug: string) => {
       isDeleted: false,
       isActive: true,
     },
-    include: categoryInclude,
   });
 
   if (!category) {
@@ -518,51 +401,6 @@ const updateCategory = async (
     },
   });
 
-  if (payload.subCategories !== undefined) {
-    const nextSubCategories = parseSubCategories(payload.subCategories);
-    const existingSubCategories = await prisma.subCategory.findMany({
-      where: {
-        categoryId: id,
-        isDeleted: false,
-      },
-    });
-    const nextNames = nextSubCategories.map((item) => item.name.toLowerCase());
-
-    await Promise.all([
-      ...existingSubCategories
-        .filter((item) => !nextNames.includes(item.name.toLowerCase()))
-        .map((item) =>
-          prisma.subCategory.update({
-            where: { id: item.id },
-            data: {
-              isDeleted: true,
-              deletedAt: new Date(),
-              isActive: false,
-            },
-          }),
-        ),
-      ...nextSubCategories
-        .filter(
-          (item) =>
-            !existingSubCategories.some(
-              (existingItem) =>
-                existingItem.name.toLowerCase() === item.name.toLowerCase(),
-            ),
-        )
-        .map(async (item) =>
-          prisma.subCategory.create({
-            data: {
-              categoryId: id,
-              name: item.name,
-              slug: await createUniqueSubCategorySlug(id, item.name),
-              description: item.description || null,
-              isActive: item.isActive ?? true,
-            },
-          }),
-        ),
-    ]);
-  }
-
   const shouldDeleteOldImage =
     existing.imageKey &&
     existing.imageKey !== "external" &&
@@ -601,18 +439,7 @@ const deleteCategory = async (id: string) => {
       deletedAt: new Date(),
       isActive: false,
       isFeaturedHomepage: false,
-      subCategories: {
-        updateMany: {
-          where: { isDeleted: false },
-          data: {
-            isDeleted: true,
-            deletedAt: new Date(),
-            isActive: false,
-          },
-        },
-      },
     },
-    include: categoryInclude,
   });
 
   const result = await withDisplayImageUrl(deleted);
@@ -626,67 +453,10 @@ const deleteCategory = async (id: string) => {
     entityId: result.id,
     category: "CATALOG",
     severity: "WARNING",
-    details: `Archived category "${result.name}" and soft-deleted child subcategories.`,
+    details: `Archived category "${result.name}".`,
   });
 
   return result;
-};
-
-const createSubCategory = async (
-  categoryId: string,
-  payload: TSubCategoryPayload,
-) => {
-  await getCategoryByIdOrThrow(categoryId);
-  const slug = await createUniqueSubCategorySlug(categoryId, payload.name);
-
-  return prisma.subCategory.create({
-    data: {
-      categoryId,
-      name: payload.name.trim(),
-      slug,
-      description: payload.description?.trim() || null,
-      isActive: payload.isActive ?? true,
-    },
-  });
-};
-
-const updateSubCategory = async (
-  id: string,
-  payload: Partial<TSubCategoryPayload>,
-) => {
-  const existing = await getSubCategoryByIdOrThrow(id);
-  const nextSlug = payload.name
-    ? await createUniqueSubCategorySlug(existing.categoryId, payload.name, id)
-    : existing.slug;
-
-  return prisma.subCategory.update({
-    where: { id },
-    data: {
-      ...(payload.name && {
-        name: payload.name.trim(),
-        slug: nextSlug,
-      }),
-      ...(payload.description !== undefined && {
-        description: payload.description?.trim() || null,
-      }),
-      ...(payload.isActive !== undefined && {
-        isActive: payload.isActive,
-      }),
-    },
-  });
-};
-
-const deleteSubCategory = async (id: string) => {
-  await getSubCategoryByIdOrThrow(id);
-
-  return prisma.subCategory.update({
-    where: { id },
-    data: {
-      isDeleted: true,
-      deletedAt: new Date(),
-      isActive: false,
-    },
-  });
 };
 
 export const CategoryService = {
@@ -699,7 +469,4 @@ export const CategoryService = {
   getCategoryById,
   updateCategory,
   deleteCategory,
-  createSubCategory,
-  updateSubCategory,
-  deleteSubCategory,
 };

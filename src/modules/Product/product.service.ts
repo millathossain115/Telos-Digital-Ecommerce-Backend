@@ -40,13 +40,6 @@ const productInclude = {
       icon: true,
     },
   },
-  subCategory: {
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-    },
-  },
   brand: {
     select: {
       id: true,
@@ -96,7 +89,6 @@ const adminProductListSelect = {
   createdAt: true,
   updatedAt: true,
   category: { select: { id: true, name: true, slug: true } },
-  subCategory: { select: { id: true, name: true, slug: true } },
   brand: { select: { id: true, name: true, slug: true, image: true } },
   _count: { select: { reviews: true, variants: true } },
 };
@@ -242,24 +234,7 @@ const createProduct = async (
     throw new AppError(httpStatus.BAD_REQUEST, "Category does not exist or is deleted");
   }
 
-  // 2. Validate SubCategory (if provided)
-  if (payload.subCategoryId) {
-    const subCategory = await prisma.subCategory.findFirst({
-      where: {
-        id: payload.subCategoryId,
-        categoryId: payload.categoryId,
-        isDeleted: false,
-      },
-    });
-    if (!subCategory) {
-      throw new AppError(
-        httpStatus.BAD_REQUEST,
-        "Subcategory does not exist or does not belong to the selected category",
-      );
-    }
-  }
-
-  // 3. Validate Brand (if provided)
+  // 2. Validate Brand (if provided)
   if (payload.brandId) {
     const brand = await prisma.brand.findFirst({
       where: { id: payload.brandId, isDeleted: false },
@@ -384,7 +359,6 @@ const createProduct = async (
 
         // Taxonomy
         categoryId: payload.categoryId,
-        subCategoryId: payload.subCategoryId || null,
         brandId: payload.brandId || null,
 
         // Details
@@ -483,6 +457,12 @@ const getAllProducts = async (
   const andConditions: Prisma.ProductWhereInput[] = [
     { isDeleted: false },
     { isActive: true },
+    {
+      category: {
+        isActive: true,
+        isDeleted: false,
+      },
+    },
   ];
 
   // Search by keyword
@@ -494,11 +474,6 @@ const getAllProducts = async (
   // Category filter
   if (filters.categoryId) {
     andConditions.push({ categoryId: filters.categoryId });
-  }
-
-  // SubCategory filter
-  if (filters.subCategoryId) {
-    andConditions.push({ subCategoryId: filters.subCategoryId });
   }
 
   // Brand filter
@@ -569,9 +544,6 @@ const getAllProductsAdmin = async (
 
   if (filters.categoryId) {
     andConditions.push({ categoryId: filters.categoryId });
-  }
-  if (filters.subCategoryId) {
-    andConditions.push({ subCategoryId: filters.subCategoryId });
   }
   if (filters.brandId) {
     andConditions.push({ brandId: filters.brandId });
@@ -699,30 +671,13 @@ const updateProduct = async (
     slug = await createUniqueProductSlug(payload.name, existing.id);
   }
 
-  // 2. Validate Category/SubCategory/Brand if modified
+  // 2. Validate Category/Brand if modified
   if (payload.categoryId && payload.categoryId !== existing.categoryId) {
     const category = await prisma.category.findFirst({
       where: { id: payload.categoryId, isDeleted: false },
     });
     if (!category) {
       throw new AppError(httpStatus.BAD_REQUEST, "Category does not exist or is deleted");
-    }
-  }
-
-  const categoryId = payload.categoryId || existing.categoryId;
-  if (payload.subCategoryId && payload.subCategoryId !== existing.subCategoryId) {
-    const subCategory = await prisma.subCategory.findFirst({
-      where: {
-        id: payload.subCategoryId,
-        categoryId,
-        isDeleted: false,
-      },
-    });
-    if (!subCategory) {
-      throw new AppError(
-        httpStatus.BAD_REQUEST,
-        "Subcategory does not exist or does not belong to the selected category",
-      );
     }
   }
 
@@ -931,7 +886,6 @@ const updateProduct = async (
         }),
 
         ...(payload.categoryId && { categoryId: payload.categoryId }),
-        ...(payload.subCategoryId !== undefined && { subCategoryId: payload.subCategoryId || null }),
         ...(payload.brandId !== undefined && { brandId: payload.brandId || null }),
 
         ...(payload.shortDescription !== undefined && { shortDescription: payload.shortDescription || null }),

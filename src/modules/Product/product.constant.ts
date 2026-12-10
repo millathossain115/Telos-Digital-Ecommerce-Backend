@@ -9,7 +9,6 @@ export const productSearchableFields = [
 export const productFilterableFields = [
   "searchTerm",
   "categoryId",
-  "subCategoryId",
   "brandId",
   "minPrice",
   "maxPrice",
