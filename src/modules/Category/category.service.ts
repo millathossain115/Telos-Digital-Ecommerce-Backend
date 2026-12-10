@@ -292,7 +292,7 @@ const getParentCategories = async () => {
     where: {
       isDeleted: false,
     },
-    orderBy: [{ name: "asc" }],
+    orderBy: [{ isFeaturedHomepage: "desc" }, { name: "asc" }],
     select: {
       id: true,
       name: true,
@@ -307,7 +307,7 @@ const getCategoryTree = async () => {
       isDeleted: false,
       isActive: true,
     },
-    orderBy: [{ name: "asc" }],
+    orderBy: [{ isFeaturedHomepage: "desc" }, { name: "asc" }],
     select: publicCategoryListSelect,
   });
 
@@ -321,7 +321,7 @@ const getFeaturedHomepageCategories = async () => {
       isActive: true,
       isFeaturedHomepage: true,
     },
-    orderBy: [{ name: "asc" }],
+    orderBy: [{ isFeaturedHomepage: "desc" }, { name: "asc" }],
     select: publicCategoryListSelect,
   });
 

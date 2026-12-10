@@ -230,6 +230,23 @@ async function main() {
 
   console.log(`\n📱 Seeding ${productsData.length} products...`);
 
+  const ELECTRONICS_CATEGORY_IDS = new Set([
+    "cat-smartphones",
+    "cat-laptops",
+    "cat-gaming",
+    "cat-audio",
+    "cat-wearables",
+    "cat-cameras",
+    "cat-pc-components",
+    "cat-tv-home-theater",
+    "cat-home-appliances",
+    "cat-smart-home",
+    "cat-networking",
+    "cat-office-productivity",
+  ]);
+  const baseNow = Date.now();
+  const nonElectronicsBase = baseNow - 1000 * 60 * 60 * 24 * 30; // 30 days ago
+
   let skuCounter = 1000;
   let totalReviewsSeeded = 0;
 
@@ -256,6 +273,10 @@ async function main() {
 
     const hasBadge = !!product.badge && product.badge.trim() !== "";
     const hasVoucher = product.discountPercentage > 0;
+    const isElectronics = ELECTRONICS_CATEGORY_IDS.has(product.categoryId);
+    const productCreatedAt = new Date(
+      (isElectronics ? baseNow : nonElectronicsBase) - pIdx * 1000
+    );
 
     const dbProduct = await prisma.product.upsert({
       where: { slug: product.slug },
@@ -284,6 +305,7 @@ async function main() {
         isFlashDeal: product.isFlashDeal || false,
         isActive: true,
         isDeleted: false,
+        createdAt: productCreatedAt,
       },
       create: {
         name: product.name,
@@ -312,6 +334,7 @@ async function main() {
         isFlashDeal: product.isFlashDeal || false,
         isActive: true,
         isDeleted: false,
+        createdAt: productCreatedAt,
       },
     });
 
